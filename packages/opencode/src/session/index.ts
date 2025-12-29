@@ -308,6 +308,16 @@ export namespace Session {
         await Storage.remove(msg)
       }
       await Storage.remove(["session", project.id, sessionID])
+      
+      // Clean up worktree for this session
+      const { Worktree } = await import("@/worktree")
+      await Worktree.remove({
+        sessionID,
+        repoPath: Instance.originalWorktree,
+      }).catch((e) => {
+        log.error("failed to remove worktree", { sessionID, error: e })
+      })
+      
       Bus.publish(Event.Deleted, {
         info: session,
       })

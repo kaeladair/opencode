@@ -148,7 +148,11 @@ export namespace SessionPrompt {
       return message
     }
 
-    return loop(input.sessionID)
+    // Run the loop inside a session worktree context for isolation
+    return Instance.provideSessionWorktree({
+      sessionID: input.sessionID,
+      fn: () => loop(input.sessionID),
+    })
   })
 
   export async function resolvePromptParts(template: string): Promise<PromptInput["parts"]> {
@@ -1042,6 +1046,14 @@ export namespace SessionPrompt {
   })
   export type ShellInput = z.infer<typeof ShellInput>
   export async function shell(input: ShellInput) {
+    // Run shell commands inside a session worktree context for isolation
+    return Instance.provideSessionWorktree({
+      sessionID: input.sessionID,
+      fn: () => shellInternal(input),
+    })
+  }
+
+  async function shellInternal(input: ShellInput) {
     const abort = start(input.sessionID)
     if (!abort) {
       throw new Session.BusyError(input.sessionID)
